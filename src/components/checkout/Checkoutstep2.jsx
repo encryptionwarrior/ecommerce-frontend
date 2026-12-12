@@ -7,11 +7,15 @@ import { PlusCircleIcon } from "@/utils/reactIcons";
 import { checkValidation } from "@/utils/Validation";
 import useApiRequest from "@/hooks/useApiRequest";
 import { RequestTypeEnum } from "@/constants";
+import { checkStatusCodeRange } from "@/utils/helper";
+import DotsLoader from "@/utils/DotsLoader";
+import { useSelector } from "react-redux";
 
 const Checkoutstep2 = ({
   gotonextstep,
   verifyAddress,
   handleVerifyAddress,
+  setAddressId
 }) => {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [validationErrors, setValidationErrors] = useState("");
@@ -23,6 +27,7 @@ const Checkoutstep2 = ({
     email: "",
     fullAddress: "", 
     addressType: "",
+    country: "India",
     phoneNumber
   });
 
@@ -32,7 +37,19 @@ const Checkoutstep2 = ({
     data: "",
   })
 
-  const { handlSubmitRequest, apiData, apiResponse } = useApiRequest(apiRequests.url, apiRequests.type, apiRequests.data);
+  const { userdetails } = useSelector((state) => state.users);
+
+  const { handlSubmitRequest, apiData, apiResponse, loading } = useApiRequest(apiRequests.url, apiRequests.type, apiRequests.data);
+
+  const getUserName = (fullname) => {
+      const name = fullname.split(" ");
+      return name[0].toLowerCase();
+  }
+
+  const getPassword = (username, phonenumber) => {
+    let phone4digit = phoneNumber.slice(-4);
+      return `${username+phone4digit}`;
+  }
   
 
   const handleChange = useCallback ((e) => {
@@ -78,9 +95,32 @@ const Checkoutstep2 = ({
     const hasErros = Object.values(updateErrors).some((item) => item !== "");
 
     if (!hasErros) {
-      handleVerifyAddress()
+
+      let password = getPassword(getUserName(userAddress.fullName, userAddress.phoneNumber))
+      setApiRequests({
+        url: "/users/register",
+        type: RequestTypeEnum.POST,
+        data: {
+          email: userAddress.email,
+          phoneNumber: userAddress.phoneNumber,
+          username: password,
+          password: password
+        }
+      })
+      // handleVerifyAddress()
     }
   };
+
+  const handleVerifyAddButton = () => {
+      handleVerifyAddress();
+  
+    setApiRequests({
+      url: `/address`,
+      type: RequestTypeEnum.GET,
+      data:"",
+  })
+  
+  }
 
   useEffect(() => {
     const storedItem = JSON.parse(localStorage.getItem("phoneNumber"));
@@ -96,9 +136,47 @@ const Checkoutstep2 = ({
 
   }, [phoneNumber]);
 
+  useEffect(() => {
+    if(apiResponse && apiData?.user) {
+        if(apiData?.user) {
+          setApiRequests({
+            url: "/address",
+            type: RequestTypeEnum.POST,
+            data: {
+              addressLine1: userAddress.fullAddress,
+              fullName: userAddress.fullName,
+              pincode: userAddress.pincode,
+              city: userAddress.city,
+              state: userAddress.state,
+              country: userAddress.country
+            }
+        })
+    }
+  }
+
+if(apiData) {
+  setAddressId(apiData?.addresses[0]?._id)
+}
+   
+  }, [apiData]);
+
+  useEffect(() => {
+    if(apiRequests?.url) {
+      handlSubmitRequest();
+      setApiRequests({
+        url: "",
+        type: "",
+        data: ""
+      })
+    }
+  }, [apiRequests.url]);
+
+
   return (
-    <div className="mx-auto my-auto py-3 font-[Raleway]">
+    <div className="mx-auto my-auto py-3 font-[Raleway]"> 
       {!verifyAddress && (
+        <div>
+          {!loading ? (
         <div className="space-y-3">
           <h3 className=" text-base font-medium font-[Raleway]">
             Enter Address
@@ -219,8 +297,8 @@ const Checkoutstep2 = ({
           </div>
 
           <Button
-            // onClick={handleVerifyAddress}
-            onClick={handleSubmit}
+            onClick={handleVerifyAddButton}
+            // onClick={handleSubmit}
             type="submit"
             size="lg"
             className="w-full text-lg py-4"
@@ -228,23 +306,27 @@ const Checkoutstep2 = ({
             Continue
           </Button>
         </div>
+        ) : (
+          <DotsLoader/>
+        )}
+        </div>
       )}
+      
 
       {verifyAddress && (
         <div>
-          <p className="text-xs">Hey welcome back Sandeep kumar</p>
+          <p className="text-xs">Hey welcome back {userdetails?.fullName}</p>
           <h3 className=" text-lf font-medium font-[Raleway]">
             Shipping Address
           </h3>
           <div className="border-[1px] rounded-md border-gray-700 p-2 my-2">
             <h3 className=" text-lf font-medium font-[Raleway]">
-              Sandeep Kumar
+              {userdetails?.fullName}
             </h3>
             <p className="text-sm">
-              B.Hub, 2nd Floor, Icici Bank, Mazharul Haque Path, Frazor Road
-              Patna, Patna, Bihar, 800001
+             {apiData?.addresses[0]?.addressLine1}
             </p>
-            <p className="text-xs pt-3">sdp4209@gmail.com</p>
+            <p className="text-xs pt-3">{userdetails?.email}</p>
           </div>
           <div>
             <div className="flex items-center gap-10 py-3">

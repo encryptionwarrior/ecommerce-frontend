@@ -12,14 +12,19 @@ import DesktopNav from "./DesktopNav";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Cartside from "./Cart/Cartside";
 import { useDispatch, useSelector } from "react-redux";
+import useApiRequest from "@/hooks/useApiRequest";
+import { RequestTypeEnum } from "@/constants";
+import Usernavitems from "./Usernavitems";
 
 const Navbar = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const accessToken = searchParams.get("access_token");
+  const order_id = searchParams.get("order_id");
   const [hasAccessToken, setHasAccessToken] = useState(false);
   const dispatch = useDispatch();
   const pathname = usePathname();
+  const { apiData, apiResponse, handlSubmitRequest, loading } = useApiRequest("/users/current-user", RequestTypeEnum.GET);
   const { opencart } = useSelector((state) => state.others)
   let whilteBoatIcon =
     "https://cdn.shopify.com/s/files/1/0057/8938/4802/files/boAt_logo_small_71d998b6-159b-46d2-8b6f-a91055697fdc.png?v=1693460400";
@@ -33,6 +38,8 @@ const Navbar = () => {
     isopensidebar: false,
     isopencart: false,
   });
+
+  const { userdetails } = useSelector((state) => state.users);
 
   const handleSidebar = () => {
    setOpenSidebar({
@@ -96,11 +103,33 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    if(hasAccessToken) {
+    if(hasAccessToken, order_id) {
       handleCart();
     }
-   
-  }, [hasAccessToken])
+  }, [hasAccessToken, order_id]);
+  
+  useEffect(() => {
+    const storedToken = document.cookie.split(';').find(cookie =>
+      cookie.startsWith('accessToken=')
+    );
+
+    if (storedToken && !apiResponse && !apiData) {
+      handlSubmitRequest();
+    }
+
+    if(apiData) {
+      dispatch({
+        type: "userReducers/USERDETAILS",
+        payload: apiData,
+      })
+    }
+
+  }, [apiData]);
+
+  console.log("here is order_id", order_id)
+
+
+
   
 
   return (
@@ -158,11 +187,7 @@ const Navbar = () => {
               />
             </li>
             <li>
-              <UserIcon
-                className={`text-2xl ${
-                  showNavbar || currenturl ? "text-black" : "text-white"
-                }`}
-              />
+              <Usernavitems showNavbar={showNavbar} currenturl={currenturl}  />
             </li>
             <li onClick={(e) => e.stopPropagation()}>
               <BagIcon  onClick={handleCart}

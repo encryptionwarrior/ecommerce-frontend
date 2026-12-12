@@ -25,6 +25,11 @@ import { TbCategory2 } from "react-icons/tb";
 import { IoIosRemoveCircleOutline } from "react-icons/io";
 import { GoPlusCircle } from "react-icons/go";
 import { RiDeleteBinLine } from "react-icons/ri";
+import { FiCodesandbox } from "react-icons/fi";
+import { MdLockOutline } from "react-icons/md";
+import { CiCreditCard1 } from "react-icons/ci";
+import { IoHomeOutline } from "react-icons/io5";
+import { RiLogoutBoxLine } from "react-icons/ri";
 
 export {
   FaBars as BarIcon,
@@ -53,5 +58,10 @@ export {
   TbCategory2 as CategoryIcon,
   IoIosRemoveCircleOutline as RemoveIcon,
   GoPlusCircle as AddIcon,
-  RiDeleteBinLine as DeleteIcon
+  RiDeleteBinLine as DeleteIcon,
+  FiCodesandbox as BoxIcon,
+  MdLockOutline as LockIcon,
+  CiCreditCard1 as CardIcon,
+  IoHomeOutline as HomeIcon,
+  RiLogoutBoxLine as LogoutIcon
 };

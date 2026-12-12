@@ -29,6 +29,7 @@ const Cartside = ({ openSideNav, handleCloseSideNav}) => {
   const dispatch = useDispatch();
   const searchParams = useSearchParams();
   const accessToken = searchParams.get("access_token");
+  const order_id = searchParams.get("order_id");
   const [quantityRequest, setQuantityRequest] = useState({
     url: "/cart",
     type: RequestTypeEnum.GET,
@@ -93,15 +94,13 @@ useEffect(() => {
       });
   }
 
-  if (apiData && accessToken) {
+  if (apiData && accessToken || order_id) {
     if (confirmButtonRef.current) {
       confirmButtonRef.current.click();
     }
   }
-
-  console.log(apiResponse, apiData);
   
-}, [apiResponse, apiData, accessToken]);
+}, [apiResponse, apiData, accessToken, order_id]);
 
 
   return (
@@ -162,7 +161,7 @@ useEffect(() => {
  Confirm Order
 </Button>
     </DialogTrigger>
-            <Checkout/>
+            <Checkout apiData={apiData}/>
   </Dialog>
       </aside>
      </section>

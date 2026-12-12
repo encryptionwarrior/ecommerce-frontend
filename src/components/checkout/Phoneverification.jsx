@@ -37,6 +37,8 @@ function VerifyPhoneContent({gotonextstep, setPhoneNumber}) {
         throw new Error("Something went wrong");
       }
 
+      console.log(responseData);
+
       const phEmailJwt = responseData.ph_email_jwt;
       const phoneNumber = responseData.country_code + responseData.phone_no;
       const expiryTime = 24 * 60 * 60 * 1000; 
@@ -86,7 +88,7 @@ function VerifyPhoneContent({gotonextstep, setPhoneNumber}) {
       setPhoneNumber(userDetails.countryCode + userDetails.phoneNo);
     }
     
-  }, [userDetails, setUserDetails])
+  }, [userDetails, setUserDetails]);
   
 
   return (

@@ -1,8 +1,12 @@
+"use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Payviaupi from "./step3/Payviaupi";
 import COD from "./step3/COD";
 import Payviacard from "./step3/Payviacard";
 import Payviawallet from "./step3/Payviawallet";
+import axios from "axios";
+import { useSearchParams } from "next/navigation";
+
 
 const paymentMethodOptions = [
   {
@@ -38,7 +42,10 @@ const paymentMethodOptions = [
   },
 ];
 
-const Checkoutstep3 = ({ topnumber, setTopnumber }) => {
+const Checkoutstep3 = ({ topnumber, setTopnumber, addressId }) => {
+  const searchParams = useSearchParams();
+  const order_id = searchParams.get("order_id");
+  const receipt = searchParams.get("receipt");
   const [paymentOptions, setPaymentOptions] = useState({
     payviaupi: false,
     cod: false,
@@ -46,18 +53,58 @@ const Checkoutstep3 = ({ topnumber, setTopnumber }) => {
     payviawallet: false,
     netbanking: false,
   });
+  const [verifyPayment, setVerifyPayment] = useState("");
+  const razorpay_secret = "rzp_test_qjyI9BADlgxgEN";
+
+
+  const checkouthandler = async(amount)=>{
+
+    const { data }= await axios.post("http://localhost:8080/api/v1/order/provider/razorpay", {addressId:addressId}, {withCredentials: true});
+
+    const options ={
+      key:razorpay_secret,
+      amount:data?.data?.amount,
+      currency:"INR",
+      name:"Sinmplyjs",
+      description:"Razorpay tutorial",
+      image:"https://avatars.githubusercontent.com/u/96648429?s=96&v=4",
+      order_id:data?.data?.id,
+      // callback_url:`http://localhost:3000?order_id=${data?.data?.id}&receipt=${data?.data?.receipt}`,
+      callback_url:`http://localhost:8080/api/v1/order/provider/razorpay/verify-payment`,
+      prefill:{
+        name:"Sagar gupta",
+        email:"anandguptasir@gmail.com",
+        contact:"1234567890"
+      },
+      notes:{
+        "address":"razorapy official"
+      },
+      theme:{
+        "color":"#3399cc"
+      }
+    };
+    const razor = new window.Razorpay(options);
+    razor.open();
+
+  }
 
   const handlePaymentOptions = useCallback(
     (option) => {
-      if (topnumber === "top3") {
-        setTopnumber("");
-      }
-      setPaymentOptions((prevData) => ({
-        [option]: !prevData[option],
-      }));
+      checkouthandler()
+      // if (topnumber === "top3") {
+      //   setTopnumber("");
+      // }
+      // setPaymentOptions((prevData) => ({
+      //   [option]: !prevData[option],
+      // }));
     },
     [setPaymentOptions, setTopnumber]
   );
+
+  const handlePaymentVerify = async () => {
+    const verifypayment = await axios.post("http://localhost:8080/api/v1/order/provider/razorpay/verify-payment", {razorpay_order_id: order_id, razorpay_signature: "8qpZKIcCaLHYoTIMOtbXgf5U", razorpay_payment_id: receipt}, {withCredentials: true});
+    setVerifyPayment(verifypayment?.data);
+  }
 
   useEffect(() => {
     if (topnumber === "top3") {
@@ -65,7 +112,15 @@ const Checkoutstep3 = ({ topnumber, setTopnumber }) => {
         netbanking: false,
       });
     }
-  }, [topnumber]);
+
+    if(order_id) {
+     handlePaymentVerify();
+    }
+
+
+  }, [topnumber, order_id]);
+
+  console.log("check here verify order", verifyPayment)
 
   return (
     <div className="font-[Raleway] text-white max-h-60 overflow-y-auto px-4 pb-4">
